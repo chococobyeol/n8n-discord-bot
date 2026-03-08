@@ -1,0 +1,27 @@
+# secrets
+.env
+.env.local
+.env.*.local
+
+# n8n persistent data (DB, config, logs)
+n8n_data/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# logs
+*.log
+*.log.*
+
+# sqlite
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.journal
+
+# os / editor
+.DS_Store
+Thumbs.db

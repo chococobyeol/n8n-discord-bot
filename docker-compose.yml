@@ -1,0 +1,28 @@
+services:
+  n8n:
+    image: n8nio/n8n:latest
+    ports:
+      - "${N8N_HOST_PORT:-18080}:5678"
+    environment:
+      - GENERIC_TIMEZONE=Asia/Seoul
+      - WEBHOOK_SHARED_SECRET=${WEBHOOK_SHARED_SECRET}
+      - DISCORD_BOT_TOKEN=${DISCORD_BOT_TOKEN}
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+      - DISCORD_CHANNEL_ID=${DISCORD_CHANNEL_ID}
+      # 필요하면 켜도 됨 (커뮤니티 노드 안 쓸 거라 굳이 필요 없음)
+      # - N8N_COMMUNITY_PACKAGES_ENABLED=true
+    volumes:
+      - ./n8n_data:/home/node/.n8n
+    restart: unless-stopped
+
+  discord-bot:
+    build: ./discord-bot
+    environment:
+      - DISCORD_BOT_TOKEN=${DISCORD_BOT_TOKEN}
+      - DISCORD_CHANNEL_ID=${DISCORD_CHANNEL_ID}
+      - WEBHOOK_SHARED_SECRET=${WEBHOOK_SHARED_SECRET}
+      # 컨테이너 내부에서 n8n은 서비스명으로 접근
+      - N8N_WEBHOOK_URL=http://n8n:5678/webhook/discord-cursor
+    depends_on:
+      - n8n
+    restart: unless-stopped
