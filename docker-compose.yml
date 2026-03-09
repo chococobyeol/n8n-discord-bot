@@ -1,4 +1,5 @@
 services:
+
   n8n:
     image: n8nio/n8n:latest
     ports:
@@ -7,22 +8,52 @@ services:
       - GENERIC_TIMEZONE=Asia/Seoul
       - WEBHOOK_SHARED_SECRET=${WEBHOOK_SHARED_SECRET}
       - DISCORD_BOT_TOKEN=${DISCORD_BOT_TOKEN}
-      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
       - DISCORD_CHANNEL_ID=${DISCORD_CHANNEL_ID}
-      # 필요하면 켜도 됨 (커뮤니티 노드 안 쓸 거라 굳이 필요 없음)
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+      - COMMAND_GUILD_ID=${COMMAND_GUILD_ID}
+      - COMMAND_CHANNEL_ID=${COMMAND_CHANNEL_ID}
+      - ADMIN_USER_ID=${ADMIN_USER_ID}
       # - N8N_COMMUNITY_PACKAGES_ENABLED=true
     volumes:
       - ./n8n_data:/home/node/.n8n
     restart: unless-stopped
 
   discord-bot:
-    build: ./discord-bot
+    build:
+      context: ./discord-bot
+      dockerfile: Dockerfile
     environment:
       - DISCORD_BOT_TOKEN=${DISCORD_BOT_TOKEN}
       - DISCORD_CHANNEL_ID=${DISCORD_CHANNEL_ID}
       - WEBHOOK_SHARED_SECRET=${WEBHOOK_SHARED_SECRET}
-      # 컨테이너 내부에서 n8n은 서비스명으로 접근
       - N8N_WEBHOOK_URL=http://n8n:5678/webhook/discord-cursor
+      - COMMAND_GUILD_ID=${COMMAND_GUILD_ID}
+      - COMMAND_CHANNEL_ID=${COMMAND_CHANNEL_ID}
+      - TTS_GUILD_ID=${TTS_GUILD_ID}
+      - TTS_CHANNEL_ID=${TTS_CHANNEL_ID}
+      - ADMIN_USER_ID=${ADMIN_USER_ID:-0}
+      - VOICE_SERVICE_URL=http://discord-voice:3000
+      - TTS_SERVER_URL=${TTS_SERVER_URL}
+      - TTS_LANGUAGE=${TTS_LANGUAGE:-Korean}
+      - TTS_EMOTION=${TTS_EMOTION:-neutral}
+      - TTS_OUTPUT_DIR=${TTS_OUTPUT_DIR:-/shared_tts}
+      - TTS_MAX_TEXT_LENGTH=${TTS_MAX_TEXT_LENGTH:-300}
+    volumes:
+      - ./shared_tts:/shared_tts
     depends_on:
       - n8n
+      - discord-voice
+    restart: unless-stopped
+
+  discord-voice:
+    build:
+      context: ./discord-voice
+      dockerfile: Dockerfile
+    environment:
+      - DISCORD_BOT_TOKEN=${DISCORD_BOT_TOKEN}
+      - VOICE_SERVICE_PORT=3000
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./shared_tts:/shared_tts
     restart: unless-stopped
